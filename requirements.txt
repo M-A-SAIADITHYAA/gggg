@@ -11,3 +11,5 @@ plotly
 xgboost
 lightgbm
 joblib
+pymoo
+catboost

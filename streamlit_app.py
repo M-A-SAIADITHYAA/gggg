@@ -9,6 +9,7 @@ Architecture:
 
 import os
 import sys
+import joblib
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -22,95 +23,157 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from src.tribo_service import TribologyModelManager
+from src.inverse_optimizer import (
+    VALID_COUNTERFACES,
+    VALID_ENVIRONMENTS,
+    VALID_FABRICATIONS,
+    VALID_TEST_TYPES,
+    rank_pareto_topsis,
+    run_inverse_optimization,
+)
 
 # -----------------------------------------------------------------------------
-# PAGE CONFIGURATION & STYLING
+# PAGE CONFIGURATION & MINIMAL INTERNAL ANALYTICS STYLING
 # -----------------------------------------------------------------------------
 st.set_page_config(
-    page_title="TribologyAI — PA6/PA66 Studio",
-    page_icon="🧪",
+    page_title="TriboEngine — Internal Analytics",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for publication-quality aesthetic
+# Custom CSS matching Linear / Stripe internal tooling design language
 st.markdown("""
 <style>
-    .reportview-container .main .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2rem;
+    /* Global & Typography */
+    html, body, [class*="css"] {
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif !important;
+        color: #18181b;
+        background-color: #fcfcfd;
     }
+    .reportview-container .main .block-container, .main .block-container {
+        padding-top: 1.25rem !important;
+        padding-bottom: 2rem !important;
+        max-width: 1400px;
+    }
+    
+    /* Headers */
     .main-title {
-        font-size: 2.1rem;
+        font-size: 1.5rem;
         font-weight: 700;
-        color: #0F172A;
+        color: #18181b;
         letter-spacing: -0.02em;
-        margin-bottom: 0.2rem;
+        margin-bottom: 0.15rem;
     }
     .sub-title {
-        font-size: 1.0rem;
-        color: #475569;
-        margin-bottom: 1.2rem;
+        font-size: 0.85rem;
+        color: #71717a;
+        margin-bottom: 1.25rem;
     }
+    
+    /* High-density Metric Cards (no shadows, thin zinc borders, tabular figures) */
     .metric-card {
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-radius: 12px;
-        padding: 1.2rem;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-        text-align: center;
+        background: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-radius: 4px;
+        padding: 0.85rem 1rem;
+        box-shadow: none;
+        text-align: left;
     }
     .metric-value {
-        font-size: 2.0rem;
+        font-size: 1.6rem;
         font-weight: 700;
-        color: #1E293B;
+        color: #18181b;
+        font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        margin-top: 0.2rem;
     }
     .metric-label {
-        font-size: 0.8rem;
+        font-size: 0.72rem;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: #64748B;
-        margin-bottom: 0.3rem;
+        letter-spacing: 0.05em;
+        color: #71717a;
     }
     .metric-sub {
-        font-size: 0.82rem;
-        color: #2563EB;
-        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: #047857;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 3px;
+        margin-top: 0.35rem;
+        font-family: "JetBrains Mono", monospace;
         font-weight: 500;
     }
+    
+    /* Functional Badges */
     .badge-pass {
-        background-color: #DCFCE7;
-        color: #15803D;
-        padding: 3px 9px;
-        border-radius: 6px;
+        background-color: #f0fdf4;
+        color: #047857;
+        border: 1px solid #bbf7d0;
+        padding: 2px 7px;
+        border-radius: 3px;
         font-weight: 600;
-        font-size: 0.82rem;
+        font-size: 0.75rem;
+        font-family: "JetBrains Mono", monospace;
     }
     .badge-warn {
-        background-color: #FEF9C3;
-        color: #A16207;
-        padding: 3px 9px;
-        border-radius: 6px;
+        background-color: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+        padding: 2px 7px;
+        border-radius: 3px;
         font-weight: 600;
-        font-size: 0.82rem;
+        font-size: 0.75rem;
+        font-family: "JetBrains Mono", monospace;
+    }
+    .badge-fail {
+        background-color: #fff1f2;
+        color: #be123c;
+        border: 1px solid #fecdd3;
+        padding: 2px 7px;
+        border-radius: 3px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        font-family: "JetBrains Mono", monospace;
     }
     .nav-header {
-        font-size: 0.85rem;
+        font-size: 0.7rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: #94A3B8;
-        margin-bottom: 0.6rem;
+        color: #a1a1aa;
+        margin-bottom: 0.5rem;
+        font-family: "JetBrains Mono", monospace;
     }
     .info-box {
-        background: #F1F5F9;
-        border-left: 4px solid #3B82F6;
-        padding: 0.9rem 1.1rem;
-        border-radius: 0 8px 8px 0;
+        background: #ffffff;
+        border: 1px solid #e4e4e7;
+        border-left: 3px solid #18181b;
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
         margin-bottom: 1rem;
-        font-size: 0.92rem;
-        color: #334155;
+        font-size: 0.82rem;
+        color: #3f3f46;
+        line-height: 1.5;
+    }
+    
+    /* Sidebar restyling */
+    [data-testid="stSidebar"] {
+        background-color: #ffffff;
+        border-right: 1px solid #e4e4e7;
+    }
+    [data-testid="stSidebar"] .block-container {
+        padding-top: 1rem;
+    }
+    
+    /* Tables high-density tabular numbers */
+    table, th, td {
+        font-variant-numeric: tabular-nums;
+        border-color: #e4e4e7 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -123,7 +186,12 @@ st.markdown("""
 def get_manager():
     return TribologyModelManager()
 
+@st.cache_resource(show_spinner="Loading Conformal & Applicability Domain Guard...")
+def get_conformal_guard():
+    return joblib.load(os.path.join(BASE_DIR, "tribo_models", "conformal_ad.joblib"))
+
 manager = get_manager()
+conformal_guard = get_conformal_guard()
 raw_df = manager.df_raw
 eng_df = manager.df_eng
 
@@ -139,7 +207,8 @@ with st.sidebar:
             "1. Dataset & Literature Curation",
             "2. Feature Engineering & Preprocessing",
             "3. Model Benchmark & SHAP / Feature Importance",
-            "4. Virtual Tribometer & Prediction Studio"
+            "4. Virtual Tribometer & Prediction Studio",
+            "5. Inverse Formulation Designer"
         ],
         label_visibility="collapsed"
     )
@@ -209,7 +278,7 @@ if "1. Dataset" in page:
             selected_mat = st.multiselect("Material Base", mat_options, default=mat_options)
         with f_c2:
             counter_options = sorted(raw_df["counterface"].dropna().unique().tolist())
-            selected_counter = st.multiselect("Counterface Material", counter_options, default=counter_options[:4] if len(counter_options) >= 4 else counter_options)
+            selected_counter = st.multiselect("Counterface Material", counter_options, default=counter_options)
         with f_c3:
             env_options = sorted(raw_df["environment"].dropna().unique().tolist())
             selected_env = st.multiselect("Lubrication Environment", env_options, default=env_options)
@@ -228,11 +297,10 @@ if "1. Dataset" in page:
             filler_filter = st.selectbox("Filler Presence Filter", ["All Formulations", "Glass Fiber Present", "Graphite Present", "MoS2 Present", "PTFE / Other Lubricant Present", "Neat Unfilled Polymers Only"])
 
     # Filtering Logic
-    filtered = raw_df[
-        raw_df["material_base"].isin(selected_mat) &
-        raw_df["counterface"].isin(selected_counter) &
-        raw_df["environment"].isin(selected_env)
-    ].copy()
+    mat_mask = raw_df["material_base"].isin(selected_mat) | (raw_df["material_base"].isna() if len(selected_mat) == len(mat_options) else False)
+    counter_mask = raw_df["counterface"].isin(selected_counter) | (raw_df["counterface"].isna() if len(selected_counter) == len(counter_options) else False)
+    env_mask = raw_df["environment"].isin(selected_env) | (raw_df["environment"].isna() if len(selected_env) == len(env_options) else False)
+    filtered = raw_df[mat_mask & counter_mask & env_mask].copy()
 
     if "load_N" in filtered.columns:
         filtered = filtered[(filtered["load_N"].isna()) | ((filtered["load_N"] >= load_range[0]) & (filtered["load_N"] <= load_range[1]))]
@@ -252,7 +320,7 @@ if "1. Dataset" in page:
             (filtered["glass_fiber_pct"].fillna(0) == 0) &
             (filtered["graphite_pct"].fillna(0) == 0) &
             (filtered["mos2_pct"].fillna(0) == 0) &
-            (filtered["other_ingredients"].fillna("") == "")
+            (filtered["other_ingredients"].fillna("").astype(str).str.lower().isin(["", "none", "nan"]))
         ]
 
     if search_query:
@@ -776,9 +844,9 @@ elif "4. Virtual Tribometer" in page:
             st.metric("Margin to Tm", f"{res['thermal_margin_Tm_C']} °C")
 
         if res.get("exceeds_Tg_warning"):
-            st.warning(f"⚠️ **Thermal Softening Alert (Finding 9)**: Contact temperature ({res['estimated_contact_temp_C']} °C) exceeds Polyamide Glass Transition ($T_g \\approx 50^\\circ\\text{C}$). High stick-slip and accelerated volumetric wear risk.")
+            st.warning(f"⚠️ **Thermal Softening Alert (Finding 9)**: Contact temperature ({res['estimated_contact_temp_C']} °C) exceeds Polyamide Glass Transition ($T_g \\approx 50^\\circ\\text{{C}}$). High stick-slip and accelerated volumetric wear risk.")
         else:
-            st.success(f"✅ **Sub-$T_g$ Viscoelastic Regime**: Contact temperature ({res['estimated_contact_temp_C']} °C) is safely below $T_g$ ($50^\\circ\\text{C}$).")
+            st.success(f"✅ **Sub-$T_g$ Viscoelastic Regime**: Contact temperature ({res['estimated_contact_temp_C']} °C) is safely below $T_g$ ($50^\\circ\\text{{C}}$).")
 
         ratio_val = res.get("lubricant_reinforcement_ratio", 0.0)
         if 0.25 <= ratio_val <= 0.60:
@@ -866,3 +934,320 @@ elif "4. Virtual Tribometer" in page:
             template="plotly_white"
         )
         st.plotly_chart(fig_sim, use_container_width=True)
+
+
+# =============================================================================
+# PAGE 5: INVERSE FORMULATION DESIGNER (NSGA-II + TOPSIS + CONFORMAL AD)
+# =============================================================================
+elif "5. Inverse Formulation" in page:
+    st.markdown('<div class="main-title">Inverse Formulation Designer</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sub-title">Multi-objective NSGA-II + TOPSIS synthesis under split-conformal 95% intervals '
+        'and k-NN Applicability Domain guardrails.</div>',
+        unsafe_allow_html=True,
+    )
+
+    col_cfg, col_res = st.columns([0.95, 1.55], gap="large")
+
+    with col_cfg:
+        st.markdown("#### 1. Operating Duty & Constraints")
+
+        d_c1, d_c2 = st.columns(2)
+        with d_c1:
+            inv_load = st.number_input("Normal Load (N)", 1.0, 500.0, 50.0, 5.0, key="inv_load")
+            inv_speed = st.number_input("Sliding Speed (m/s)", 0.01, 5.0, 1.0, 0.05, key="inv_speed")
+            inv_dist = st.number_input("Sliding Distance (m)", 1.0, 50000.0, 1000.0, 100.0, key="inv_dist")
+        with d_c2:
+            inv_temp = st.number_input("Ambient Temp (°C)", 10.0, 150.0, 25.0, 1.0, key="inv_temp")
+            inv_humid = st.number_input("Relative Humidity (%)", 0.0, 100.0, 50.0, 5.0, key="inv_humid")
+            inv_env = st.selectbox("Environment", VALID_ENVIRONMENTS, index=VALID_ENVIRONMENTS.index("dry"), key="inv_env")
+
+        r_c1, r_c2, r_c3 = st.columns(3)
+        with r_c1:
+            inv_counter = st.selectbox("Counterface", VALID_COUNTERFACES, index=VALID_COUNTERFACES.index("steel"), key="inv_counter")
+        with r_c2:
+            inv_geom = st.selectbox("Contact Rig", VALID_TEST_TYPES, index=VALID_TEST_TYPES.index("PoD"), key="inv_geom")
+        with r_c3:
+            inv_fab = st.selectbox("Fabrication", VALID_FABRICATIONS, index=VALID_FABRICATIONS.index("injection"), key="inv_fab")
+
+        st.markdown("**Optimization & Guardrail Bounds**")
+        inv_max_filler = st.slider("Max Total Filler (wt%)", 10.0, 50.0, 40.0, 1.0, key="inv_max_filler")
+        inv_thermal_margin = st.slider("Min Thermal Margin to Tm (°C)", 0.0, 100.0, 15.0, 1.0, key="inv_thermal_margin")
+        inv_enforce_f8 = st.toggle(
+            "Enforce F8 Pareto Window (0.25 <= R_lub/fiber <= 0.60)",
+            value=True,
+            key="inv_enforce_f8",
+        )
+
+        st.markdown(
+            f"<div class='info-box'>"
+            f"<b>Calibrated Uncertainty & AD Limits</b><br>"
+            f"CoF 95% CI half-width: <code>±{conformal_guard.q_cof:.4f}</code> · "
+            f"Wear 95% CI: <code>±{conformal_guard.q_wear:.4f} log₁₀</code><br>"
+            f"AD thresholds: In-Domain <code>&le; {conformal_guard.p95:.3f}</code> · "
+            f"Borderline <code>&le; {conformal_guard.p99:.3f}</code>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+        run_clicked = st.button("Run Inverse Optimizer", type="primary", width="stretch")
+
+        if run_clicked:
+            duty_payload = {
+                "load_N": float(inv_load),
+                "speed_ms": float(inv_speed),
+                "distance_m": float(inv_dist),
+                "temperature_C": float(inv_temp),
+                "humidity_pct": float(inv_humid),
+                "environment": inv_env,
+                "counterface": inv_counter,
+                "test_type": inv_geom,
+                "fabrication": inv_fab,
+            }
+            with st.spinner("Running vectorized NSGA-II (80 pop × 60 gen)..."):
+                pareto_df = run_inverse_optimization(
+                    duty=duty_payload,
+                    max_filler=float(inv_max_filler),
+                    thermal_margin=float(inv_thermal_margin),
+                    enforce_f8=bool(inv_enforce_f8),
+                    w_cof=0.5,
+                    w_wear=0.5,
+                    cof_model=manager.cof_model,
+                    wear_model=manager.wear_model,
+                    guard=conformal_guard,
+                )
+            st.session_state["inverse_pareto_raw"] = pareto_df
+            st.session_state["inverse_duty_meta"] = duty_payload
+
+    with col_res:
+        st.markdown("#### 2. TOPSIS Multi-Criteria Preference & Pareto Front")
+
+        preset = st.radio(
+            "Engineering Priority Preset (instant TOPSIS re-ranking)",
+            [
+                "Low-Friction Bearing 70/30",
+                "Balanced 50/50",
+                "Heavy-Duty Gear 30/70",
+                "Custom",
+            ],
+            index=1,
+            horizontal=True,
+            key="inv_topsis_preset",
+        )
+
+        if preset == "Low-Friction Bearing 70/30":
+            w_cof, w_wear = 0.70, 0.30
+        elif preset == "Balanced 50/50":
+            w_cof, w_wear = 0.50, 0.50
+        elif preset == "Heavy-Duty Gear 30/70":
+            w_cof, w_wear = 0.30, 0.70
+        else:
+            w_cof = st.slider("Friction Weight (w_cof)", 0.0, 1.0, 0.50, 0.05, key="inv_custom_wcof")
+            w_wear = round(1.0 - w_cof, 2)
+            st.caption(f"Active weights: CoF = `{w_cof:.2f}` · Wear Rate = `{w_wear:.2f}`")
+
+        pareto_raw = st.session_state.get("inverse_pareto_raw")
+        if pareto_raw is None or len(pareto_raw) == 0:
+            st.info(
+                "Configure the operating duty and bounds on the left, then click **Run Inverse Optimizer** "
+                "to synthesize In-Domain PA6/PA66 hybrid formulations."
+            )
+        else:
+            ranked_df = rank_pareto_topsis(pareto_raw, w_cof=w_cof, w_wear=w_wear)
+            duty_meta = st.session_state.get("inverse_duty_meta", {})
+
+            # Sync Rank #1 recipe cleanly for downstream XAI modules
+            top1 = ranked_df.iloc[0]
+            st.session_state["selected_recipe"] = {
+                **{k: (float(v) if isinstance(v, (np.floating, float)) else int(v) if isinstance(v, (np.integer, int)) else bool(v) if isinstance(v, (np.bool_, bool)) else v) for k, v in top1.to_dict().items()},
+                **duty_meta,
+            }
+
+            if not bool(top1["all_constraints_met"]):
+                st.warning(
+                    f"No candidate satisfied all simultaneous constraints under this duty "
+                    f"(min violation = `{top1['constraint_violation']:.2f}`). "
+                    f"Displaying lowest-constraint-violation fallback formulations."
+                )
+
+            # Rank #1 Highlighted KPI Card
+            ad_lbl = str(top1["ad_status"])
+            ad_badge_cls = (
+                "badge-pass" if ad_lbl == "In-Domain"
+                else ("badge-warn" if ad_lbl == "Borderline" else "badge-fail")
+            )
+            r1_c1, r1_c2, r1_c3, r1_c4 = st.columns(4)
+            with r1_c1:
+                st.markdown(
+                    f"<div class='metric-card'>"
+                    f"<div class='metric-label'>Rank #1 Matrix & Fillers</div>"
+                    f"<div class='metric-value' style='font-size:1.05rem;line-height:1.35;'>"
+                    f"PA6 {top1['pa6_pct']:.1f}% · PA66 {top1['pa66_pct']:.1f}%<br>"
+                    f"GF {top1['glass_fiber_pct']:.1f}% · Gr {top1['graphite_pct']:.1f}% · MoS₂ {top1['mos2_pct']:.1f}%</div>"
+                    f"<div class='metric-sub'>R_lub/fiber = {top1['lubricant_reinforcement_ratio']:.2f}</div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with r1_c2:
+                st.markdown(
+                    f"<div class='metric-card'>"
+                    f"<div class='metric-label'>Predicted CoF (95% CI)</div>"
+                    f"<div class='metric-value'>{top1['pred_cof']:.4f}</div>"
+                    f"<div class='metric-sub'>[{top1['cof_ci_low']:.3f}, {top1['cof_ci_high']:.3f}]</div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with r1_c3:
+                st.markdown(
+                    f"<div class='metric-card'>"
+                    f"<div class='metric-label'>log₁₀ Wear (95% CI)</div>"
+                    f"<div class='metric-value'>{top1['pred_log10_wear']:.3f}</div>"
+                    f"<div class='metric-sub'>[{top1['wear_ci_low']:.2f}, {top1['wear_ci_high']:.2f}]</div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+            with r1_c4:
+                st.markdown(
+                    f"<div class='metric-card'>"
+                    f"<div class='metric-label'>AD & TOPSIS Guardrail</div>"
+                    f"<div class='metric-value'>{top1['topsis_score']:.3f} <span style='font-size:0.8rem;font-weight:500;'>TOPSIS</span></div>"
+                    f"<div style='margin-top:0.4rem;'><span class='{ad_badge_cls}'>{ad_lbl} (d={top1['ad_distance']:.3f})</span></div>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+
+            # Interactive Pareto Front Plotly Scatter Plot
+            ad_colors = {
+                "In-Domain": "#047857",
+                "Borderline": "#b45309",
+                "Extrapolation": "#be123c",
+            }
+            fig_pareto = go.Figure()
+
+            for status_key in ["In-Domain", "Borderline", "Extrapolation"]:
+                sub = ranked_df[ranked_df["ad_status"] == status_key]
+                if len(sub) == 0:
+                    continue
+                hover_txt = [
+                    (
+                        f"<b>Rank #{int(row.rank)}</b> (TOPSIS={row.topsis_score:.3f})<br>"
+                        f"PA6: {row.pa6_pct:.1f}% | PA66: {row.pa66_pct:.1f}%<br>"
+                        f"GF: {row.glass_fiber_pct:.1f}% | Graphite: {row.graphite_pct:.1f}% | MoS₂: {row.mos2_pct:.1f}%<br>"
+                        f"CoF: {row.pred_cof:.4f} (95% CI: [{row.cof_ci_low:.3f}, {row.cof_ci_high:.3f}])<br>"
+                        f"log₁₀ Wear: {row.pred_log10_wear:.3f} (95% CI: [{row.wear_ci_low:.2f}, {row.wear_ci_high:.2f}])<br>"
+                        f"T_contact: {row.estimated_contact_temp_C:.1f}°C (Tm margin: {row.thermal_margin_C:.1f}°C)<br>"
+                        f"AD: {row.ad_status} (d={row.ad_distance:.3f})"
+                    )
+                    for row in sub.itertuples()
+                ]
+                fig_pareto.add_trace(
+                    go.Scatter(
+                        x=sub["pred_cof"],
+                        y=sub["pred_log10_wear"],
+                        mode="markers",
+                        name=status_key,
+                        marker=dict(
+                            color=ad_colors[status_key],
+                            size=10,
+                            line=dict(color="#ffffff", width=1),
+                        ),
+                        text=hover_txt,
+                        hovertemplate="%{text}<extra></extra>",
+                    )
+                )
+
+            # Star marker for TOPSIS Rank #1
+            fig_pareto.add_trace(
+                go.Scatter(
+                    x=[top1["pred_cof"]],
+                    y=[top1["pred_log10_wear"]],
+                    mode="markers",
+                    name="Rank #1 (TOPSIS Optimal)",
+                    marker=dict(
+                        symbol="star",
+                        size=18,
+                        color="#18181b",
+                        line=dict(color="#ffffff", width=1.2),
+                    ),
+                    text=[
+                        (
+                            f"<b>★ Rank #1 Recommended</b> (TOPSIS={top1['topsis_score']:.3f})<br>"
+                            f"PA6: {top1['pa6_pct']:.1f}% | PA66: {top1['pa66_pct']:.1f}%<br>"
+                            f"GF: {top1['glass_fiber_pct']:.1f}% | Gr: {top1['graphite_pct']:.1f}% | MoS₂: {top1['mos2_pct']:.1f}%<br>"
+                            f"CoF: {top1['pred_cof']:.4f} [{top1['cof_ci_low']:.3f}, {top1['cof_ci_high']:.3f}]<br>"
+                            f"log₁₀ Wear: {top1['pred_log10_wear']:.3f} [{top1['wear_ci_low']:.2f}, {top1['wear_ci_high']:.2f}]"
+                        )
+                    ],
+                    hovertemplate="%{text}<extra></extra>",
+                )
+            )
+
+            fig_pareto.update_layout(
+                title=f"Pareto Optimal Frontier ({len(ranked_df)} Solutions · Weights {w_cof:.0%}/{w_wear:.0%})",
+                xaxis_title="Predicted Coefficient of Friction (μ)",
+                yaxis_title="Predicted log₁₀ Specific Wear Rate (mm³/N·m)",
+                height=360,
+                template="plotly_white",
+                margin=dict(l=20, r=20, t=40, b=20),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            )
+            st.plotly_chart(fig_pareto, width="stretch")
+
+            # Top-5 Ranked Formulations Table
+            st.markdown("##### Top-5 TOPSIS Ranked Formulations")
+            top5 = ranked_df.head(5).copy()
+            top5["CoF 95% CI"] = top5.apply(
+                lambda r: f"[{r['cof_ci_low']:.3f}, {r['cof_ci_high']:.3f}]", axis=1
+            )
+            top5["Wear 95% CI"] = top5.apply(
+                lambda r: f"[{r['wear_ci_low']:.2f}, {r['wear_ci_high']:.2f}]", axis=1
+            )
+            display_cols = [
+                "rank",
+                "topsis_score",
+                "pa6_pct",
+                "pa66_pct",
+                "glass_fiber_pct",
+                "graphite_pct",
+                "mos2_pct",
+                "lubricant_reinforcement_ratio",
+                "pred_cof",
+                "CoF 95% CI",
+                "pred_log10_wear",
+                "Wear 95% CI",
+                "ad_status",
+                "ad_distance",
+            ]
+            st.dataframe(
+                top5[display_cols],
+                column_config={
+                    "rank": st.column_config.NumberColumn("Rank", format="%d"),
+                    "topsis_score": st.column_config.NumberColumn("TOPSIS", format="%.3f"),
+                    "pa6_pct": st.column_config.NumberColumn("PA6%", format="%.1f"),
+                    "pa66_pct": st.column_config.NumberColumn("PA66%", format="%.1f"),
+                    "glass_fiber_pct": st.column_config.NumberColumn("GF%", format="%.1f"),
+                    "graphite_pct": st.column_config.NumberColumn("Gr%", format="%.1f"),
+                    "mos2_pct": st.column_config.NumberColumn("MoS₂%", format="%.1f"),
+                    "lubricant_reinforcement_ratio": st.column_config.NumberColumn("R_lub/fiber", format="%.2f"),
+                    "pred_cof": st.column_config.NumberColumn("CoF", format="%.4f"),
+                    "pred_log10_wear": st.column_config.NumberColumn("log₁₀ Wear", format="%.3f"),
+                    "ad_status": st.column_config.TextColumn("AD Status"),
+                    "ad_distance": st.column_config.NumberColumn("AD Dist", format="%.3f"),
+                },
+                hide_index=True,
+                width="stretch",
+            )
+
+            dl_c1, dl_c2 = st.columns([1.2, 2.0])
+            with dl_c1:
+                st.download_button(
+                    "Export Pareto Frontier (CSV)",
+                    data=ranked_df.to_csv(index=False).encode("utf-8"),
+                    file_name="inverse_pareto_formulations.csv",
+                    mime="text/csv",
+                )
+            with dl_c2:
+                st.caption(
+                    "Session handoff ready: `st.session_state['selected_recipe']` holds Rank #1 "
+                    "for downstream SHAP / counterfactual XAI inspection."
+                )
