@@ -1,9 +1,17 @@
 # Environments
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 ENV/
 env/
+
+# Node / Frontend build artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
 
 # Byte-code / caches
 __pycache__/
@@ -12,6 +20,18 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+
 # Tool & Model Caches
 catboost_info/
 .DS_Store
+
+# Separate assignment repo
+nosh-dish-dashboard/

@@ -383,7 +383,6 @@ paper_tex = r"""\documentclass[10pt,twocolumn,a4paper]{article}
 \usepackage{titlesec}
 \usepackage{authblk}
 \usepackage{xcolor}
-\usepackage{dblfloatfix}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 \titleformat{\section}{\large\bfseries\scshape}{\thesection.}{0.5em}{}
@@ -393,10 +392,10 @@ paper_tex = r"""\documentclass[10pt,twocolumn,a4paper]{article}
 \renewcommand{\abstractnamefont}{\normalfont\bfseries\scshape}
 \renewcommand{\abstracttextfont}{\normalfont\small}
 
-\renewcommand{\topfraction}{0.95}
-\renewcommand{\bottomfraction}{0.95}
-\renewcommand{\textfraction}{0.05}
-\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.70}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
 
 \title{\textbf{\Large Physics-Informed Machine Learning for Multi-Target Tribological Prediction in Polyamide Composites: Modeling, Optimization, and Empirical Validation}}
 
@@ -427,12 +426,6 @@ However, neat polyamides exhibit intrinsic thermomechanical vulnerabilities when
 
 To overcome these thermomechanical boundaries, materials scientists compound polyamides into multi-filler hybrid composites~\cite{kumar2024mos2,kumar2024gnpmos2}. Structural inorganic fibers, such as short E-glass fibers (GF) and carbon fibers (CF), are introduced to bear normal loads and elevate heat deflection temperatures~\cite{zaghloul2024abrasive,bolat2024cfpa6}. Concurrently, solid lubricant additives, such as polytetrafluoroethylene (PTFE), molybdenum disulfide ($\text{MoS}_2$), and graphene nanoplatelets (GnP), are incorporated to shear readily along low-energy basal planes, depositing protective transfer films onto the metallic counterface~\cite{martinez2024pa6ptfe,ventsel2025cryogenic}.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{figures/ml_pipeline_architecture.png}
-\caption{End-to-End Physics-Informed Machine Learning Platform Architecture: Literature curation, 80-feature extraction, Bayesian hyperparameter tuning, model validation, and deployment via the Virtual Tribometer.}
-\label{fig:system_arch}
-\end{figure*}
 
 Nevertheless, the design space of hybrid polyamide composites is governed by severe non-linearities and non-monotonic physical mechanisms:
 \begin{enumerate}
@@ -479,7 +472,7 @@ Table~\ref{tab:dataset_dist} summarizes the composition and kinematics distribut
 \centering
 \caption{Distribution and operational boundaries of curated dataset ($N = 1,353$).}
 \label{tab:dataset_dist}
-\small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{llrr}
 \toprule
 \textbf{Category} & \textbf{Attribute / Parameter} & \textbf{Min} & \textbf{Max} \\
@@ -501,7 +494,8 @@ Table~\ref{tab:dataset_dist} summarizes the composition and kinematics distribut
  & Contact Pressure $P$ (MPa) & 0.10 & 25.0 \\
  & $PV$ Product (MPa$\cdot$m/s) & 0.01 & 45.0 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{80-Feature Physics-Informed Feature Engineering}
@@ -542,19 +536,20 @@ Table~\ref{tab:feature_groups} details the mathematical layout of the 80 feature
 \centering
 \caption{Taxonomy of the 80 Physics-Informed Feature Set.}
 \label{tab:feature_groups}
-\small
-\begin{tabular}{lp{5.2cm}c}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lp{5.4cm}c}
 \toprule
-\textbf{Group} & \textbf{Physical Scope and Representation} & \textbf{Count} \\
+\textbf{Group} & \textbf{Scope and Domain Representation} & \textbf{Count} \\
 \midrule
-P1--P24 & Matrix type, filler wt\%, stoichiometry, and aspect ratios & 24 \\
+P1--P24 & Matrix type, filler wt\%, chemistry, aspect ratios & 24 \\
 O1--O26 & Normal load, velocity, $PV$, $\Delta T_{\text{flash}}$, $M_{\text{thermal}}$ & 26 \\
 M1--M15 & Manufacturing process, FDM raster, contact geometry, $R_a$ & 15 \\
 I1--I15 & $R_{\text{lub/fiber}}$ ratio, non-linear $PV$ interactions, energy terms & 15 \\
 \midrule
-\textbf{Total} & \textbf{Unified Multi-Domain Physics Feature Dimension} & \textbf{80} \\
+\textbf{Total} & \textbf{Unified Multi-Domain Feature Dimension} & \textbf{80} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \subsection{Leakage-Free Preprocessing Pipeline}
@@ -591,7 +586,7 @@ Generalization was assessed using 5-Fold Cross-Validation with fixed seed ($S = 
 \centering
 \caption{Consolidated 5-Fold Cross-Validation Leaderboard.}
 \label{tab:leaderboard}
-\scriptsize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Algorithm} & \multicolumn{2}{c}{\textbf{CoF ($\mu$)}} & \multicolumn{2}{c}{\textbf{Wear ($\log_{10} k_v$)}} \\
@@ -609,7 +604,8 @@ Random Forest & 0.9209 & 0.0300 & 0.9438 & 0.2443 \\
 SVR (RBF Kernel) & 0.8844 & 0.0392 & 0.8947 & 0.3474 \\
 Ridge Regression & 0.6750 & 0.0758 & 0.7059 & 1.0036 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure*}[t]
@@ -747,7 +743,7 @@ Table~\ref{tab:top_features} compares the top 5 global predictive features ident
 \centering
 \caption{Top 5 Global Predictive Features Identified via Tree SHAP.}
 \label{tab:top_features}
-\small
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{clcl}
 \toprule
 \textbf{Rank} & \textbf{CoF Predictor ($\mu$)} & \textbf{Rank} & \textbf{Wear Predictor ($\log_{10} k_v$)} \\
@@ -758,27 +754,16 @@ Table~\ref{tab:top_features} compares the top 5 global predictive features ident
 4 & PTFE Filler wt\% & 4 & $R_{\text{lub/fiber}}$ Ratio \\
 5 & $PV$ Energy Product & 5 & Contact Pressure $P$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\begin{subfigure}[b]{0.48\textwidth}
-\centering
-\includegraphics[width=\textwidth]{figures/pdp_2d_gf_mos2.png}
-\caption{2D Partial Dependence Interaction (GF $\times$ $\text{MoS}_2$)}
+\includegraphics[width=\columnwidth]{figures/pdp_2d_gf_mos2.png}
+\caption{2D Partial Dependence response surface revealing non-linear wear rate reduction ($\log_{10} k_v$) from Glass Fiber $\times$ $\text{MoS}_2$ synergy.}
 \label{fig:pdp_2d}
-\end{subfigure}
-\hfill
-\begin{subfigure}[b]{0.48\textwidth}
-\centering
-\includegraphics[width=\textwidth]{figures/frontend_architecture.png}
-\caption{Virtual Tribometer Streamlit GUI Architecture}
-\label{fig:ui_arch}
-\end{subfigure}
-\caption{(a) 2D Partial Dependence response surface revealing non-linear wear rate reduction ($\log_{10} k_v$) from Glass Fiber $\times$ $\text{MoS}_2$ synergy; (b) Interactive multi-page Streamlit Virtual Tribometer software deployment architecture.}
-\label{fig:pdp_and_ui}
-\end{figure*}
+\end{figure}
 
 \subsection{2D Partial Dependence Interaction Surfaces}
 Figure~\ref{fig:pdp_2d} maps the 2D Partial Dependence Plot (PDP) interaction surface for Glass Fiber wt\% $\times$ $\text{MoS}_2$ wt\% on specific wear rate. Incorporating $\text{MoS}_2$ into neat polyamide yields modest wear improvement. However, combining 15--20 wt\% GF with 5--8 wt\% $\text{MoS}_2$ induces a deep synergistic minimum ($\log_{10} k_v < -15.2$). The rigid glass fibers prevent abrasive transfer film stripping, enabling $\text{MoS}_2$ to maintain a stable, continuous sacrificial tribofilm.
@@ -795,7 +780,7 @@ Translating these computational insights into practical guidance, we outline fiv
 
 \section{Interactive Virtual Tribometer Platform}
 \label{sec:deployment}
-To make these machine learning models accessible to industrial materials engineers, the optimized pipelines were serialized and deployed into an interactive web-based \textbf{Virtual Tribometer} application built using Streamlit (Figure~\ref{fig:ui_arch}).
+To make these machine learning models accessible to industrial materials engineers, the optimized pipelines were serialized and deployed into an interactive web-based \textbf{Virtual Tribometer} application built using Streamlit.
 
 The platform architecture provides:
 \begin{enumerate}
@@ -816,8 +801,197 @@ Future work will focus on: (1) integrating molecular dynamics simulations to qua
 \section*{Acknowledgment}
 The authors express their gratitude to the Department of Computer Science and Engineering, Amrita School of Computing, Amrita Vishwa Vidyapeetham, Chennai, for providing computational infrastructure and technical support.
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+\begin{thebibliography}{33}
+\providecommand{\url}[1]{#1}
+\csname url@samestyle\endcsname
+\providecommand{\newblock}{\relax}
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\BIBentrySTDinterwordspacing}{\spaceskip=0pt\relax}
+\providecommand{\BIBentryALTinterwordstretchfactor}{4}
+\providecommand{\BIBentryALTinterwordspacing}{\spaceskip=\fontdimen2\font plus
+\BIBentryALTinterwordstretchfactor\fontdimen3\font minus
+  \fontdimen4\font\relax}
+\providecommand{\BIBforeignlanguage}[2]{{%
+\expandafter\ifx\csname l@#1\endcsname\relax
+\typeout{** WARNING: IEEEtran.bst: No hyphenation pattern has been}%
+\typeout{** loaded for the language `#1'. Using the pattern for}%
+\typeout{** the default language instead.}%
+\else
+\language=\csname l@#1\endcsname
+\fi
+#2}}
+\providecommand{\BIBdecl}{\relax}
+\BIBdecl
+
+\bibitem{friedrich2018tribology}
+K.~Friedrich, ``Polymer composites for tribological applications,''
+  \emph{Advanced Industrial and Engineering Polymer Research}, vol.~1, no.~1,
+  pp. 3--39, 2018.
+
+\bibitem{zaghloul2024abrasive}
+M.~Y.~M. Zaghloul, M.~Y.~S. Zaghloul, and M.~M.~Y. Zaghloul, ``Assessment of
+  the tribological performance of glass fibre reinforced polyamide 6 under
+  harsh abrasive environments,'' \emph{Tribology International}, vol. 191, p.
+  109059, 2024.
+
+\bibitem{bolat2024cfpa6}
+M.~Bolat and B.~Ergene, ``Wear performance of short fiber added polyamide
+  composites produced by additive manufacturing,'' \emph{Polymer Composites},
+  vol.~45, no.~6, pp. 5420--5432, 2024.
+
+\bibitem{li2024gear}
+X.~Li, Y.~Wang, and Z.~Chen, ``Study on tribological properties of gear
+  material {PA66} reinforced by glass fibers,'' \emph{Tribology Letters},
+  vol.~72, no.~2, p.~45, 2024.
+
+\bibitem{bowden1950friction}
+F.~P. Bowden and D.~Tabor, \emph{The Friction and Lubrication of Solids}.\hskip
+  1em plus 0.5em minus 0.4em\relax Oxford, UK: Oxford University Press, 1950.
+
+\bibitem{archard1953contact}
+J.~F. Archard, ``Contact and rubbing of flat surfaces,'' \emph{Journal of
+  Applied Physics}, vol.~24, no.~8, pp. 981--988, 1953.
+
+\bibitem{ashby1991wearmaps}
+S.~C. Lim and M.~F. Ashby, ``Wear-mechanism maps,'' \emph{Acta Metallurgica},
+  vol.~35, no.~1, pp. 1--24, 1987.
+
+\bibitem{wang2025hightemp}
+H.~Wang \emph{et~al.}, ``High-temperature sliding friction and wear of glass
+  fiber reinforced {PA66},'' \emph{Journal of Tribology}, vol. 147, no.~3, p.
+  031604, 2025.
+
+\bibitem{kumar2024mos2}
+A.~Kumar \emph{et~al.}, ``Effect of molybdenum disulfide ({$\mathrm{MoS}_2$})
+  reinforcement on structural, thermal, mechanical, and tribological behavior
+  of novel polyamide 6,6,'' \emph{Journal of Applied Polymer Science}, vol.
+  142, no.~2, p. e56021, 2025.
+
+\bibitem{kumar2024gnpmos2}
+S.~Kumar \emph{et~al.}, ``Effect of hybrid graphene nanoplatelets and
+  molybdenum disulfide fillers on {PA66} composites,'' \emph{Polymer
+  Composites}, vol.~45, no.~5, pp. 4310--4322, 2024.
+
+\bibitem{martinez2024pa6ptfe}
+L.~Martinez and J.~Kim, ``Tribological behavior of {PA6/PTFE} blends under
+  water-lubricated sliding conditions,'' \emph{Tribology International}, vol.
+  193, p. 109332, 2024.
+
+\bibitem{ventsel2025cryogenic}
+E.~Ventsel \emph{et~al.}, ``Cryogenic and high-temperature sliding wear
+  mechanisms of graphene-reinforced polyamide 66 nanocomposites,''
+  \emph{Composites Part B: Engineering}, vol. 280, p. 111510, 2025.
+
+\bibitem{khakbaz2024datadriven}
+M.~Khakbaz \emph{et~al.}, ``Data-driven friction and wear modeling of polyamide
+  composites under dry sliding conditions,'' \emph{Tribology International},
+  vol. 191, p. 109152, 2024.
+
+\bibitem{shibata2024pv}
+T.~Shibata \emph{et~al.}, ``Dry sliding wear of {PA66} filled with rice bran
+  ceramics under wide {PV} range,'' \emph{Tribology Online}, vol.~19, no.~2,
+  pp. 213--220, 2024.
+
+\bibitem{zhang2004artificial}
+Z.~Zhang and K.~Friedrich, ``Artificial neural networks applied to polymer
+  composites: a review,'' \emph{Composites Science and Technology}, vol.~63,
+  no.~14, pp. 2029--2044, 2003.
+
+\bibitem{anjolleto2024graphite}
+C.~de~Paula~Anjolleto \emph{et~al.}, ``Mechanical and tribological
+  characterization of {PA66}/graphite nanocomposites,'' \emph{Surfaces and
+  Interfaces}, vol.~46, p. 103045, 2024.
+
+\bibitem{srinivasa2024surface}
+R.~Srinivasa \emph{et~al.}, ``Effect of surface-treated nanofillers on abrasive
+  wear of {CF/PA} composites,'' \emph{Tribology in Industry}, vol.~46, no.~2,
+  pp. 245--256, 2024.
+
+\bibitem{siddikali2025fdm}
+B.~Siddikali and S.~Sreekanth, ``Evaluation of mechanical, thermal, and
+  tribological properties of {3D}-printed nylon ({PA6}) hybrid composites,''
+  \emph{Journal of Composites Science}, vol.~9, no.~4, p. 155, 2025.
+
+\bibitem{zhang2025moisture}
+Y.~Zhang and L.~Chang, ``Effects of absorption on the tribological properties
+  of carbon fiber reinforced polyamide-6 composites,'' \emph{Journal of
+  Tribology}, vol. 147, no.~1, p. 011602, 2025.
+
+\bibitem{sun2024caso4}
+J.~Sun, L.~Zhao, and M.~Li, ``Preparation and properties of {PA6} composites
+  reinforced by {$\mathrm{CaSO}_4$} whiskers,'' \emph{Polymer Composites},
+  vol.~45, no.~4, pp. 3125--3135, 2024.
+
+\bibitem{mohsenzadeh2025zeolite}
+M.~Mohsenzadeh \emph{et~al.}, ``Quantitative analysis of tribological
+  performance in {PA6}/nano-zeolite composites: Integration of computer vision
+  and machine learning,'' \emph{Tribology International}, vol. 195, p. 110455,
+  2025.
+
+\bibitem{barath2025humidity}
+A.~Bar{\'a}th \emph{et~al.}, ``Effect of relative humidity on tribological and
+  mechanical properties of {PA6}-based composites,'' \emph{Management Systems
+  in Production Engineering}, vol.~33, no.~1, pp. 45--52, 2025.
+
+\bibitem{sahin2024thermalaging}
+M.~Sahin \emph{et~al.}, ``Investigation of the mechanical and tribological
+  properties of thermal aged {PA6/CF} composites,'' \emph{Polymer Composites},
+  vol.~45, no.~3, pp. 2100--2112, 2024.
+
+\bibitem{srinivas2024silane}
+K.~Srinivas \emph{et~al.}, ``Tribological behavior of silane-treated nanofiller
+  reinforced {CF/PA6} composites,'' \emph{Tribology in Industry}, vol.~46,
+  no.~3, pp. 410--421, 2024.
+
+\bibitem{unal2025castpa6}
+M.~Unal and M.~Tasdemir, ``Tribological performance of cast and extruded {PA6}
+  for wafer machinery applications,'' \emph{Plastics, Rubber and Composites},
+  vol.~54, no.~1, pp. 12--21, 2025.
+
+\bibitem{czerniec2025gears}
+M.~Czerniec and J.~Czerniec, ``Quantitative mapping of linear tooth profile
+  wear for {PA6} and {PA66} gears,'' \emph{Applied Engineering Letters},
+  vol.~10, no.~2, pp. 45--54, 2025.
+
+\bibitem{sivakumar2025sprockets}
+R.~Sivakumar \emph{et~al.}, ``Coupled numerical-experimental wear prediction of
+  {PA66} sprockets using {UMESHMOTION},'' \emph{Proceedings of the Institution
+  of Mechanical Engineers, Part L: Journal of Materials: Design and
+  Applications}, vol. 239, no.~1, pp. 88--99, 2025.
+
+\bibitem{chen2025digitaltwin}
+R.~Chen \emph{et~al.}, ``Digital twin framework for predictive maintenance of
+  {3D}-printed {PA6} gears utilizing physics-informed neural networks,''
+  \emph{Wear}, vol. 550, p. 205411, 2025.
+
+\bibitem{tariq2024nanoalumina}
+H.~Tariq \emph{et~al.}, ``Influence of nano-alumina dispersion on the wear and
+  thermal properties of {FDM}-printed {PA6} composites,'' \emph{Additive
+  Manufacturing}, vol.~84, p. 104088, 2024.
+
+\bibitem{akiba2019optuna}
+T.~Akiba, S.~Sano, T.~Yanase, T.~Ohta, and M.~Koyama, ``{Optuna}: A
+  next-generation hyperparameter optimization framework,'' in \emph{Proceedings
+  of the 25th ACM SIGKDD International Conference on Knowledge Discovery and
+  Data Mining}, 2019, pp. 2623--2631.
+
+\bibitem{chen2016xgboost}
+T.~Chen and C.~Guestrin, ``{XGBoost}: A scalable tree boosting system,'' in
+  \emph{Proceedings of the 22nd ACM SIGKDD International Conference on
+  Knowledge Discovery and Data Mining}, 2016, pp. 785--794.
+
+\bibitem{prokhorenkova2018catboost}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V. Dorogush, and A.~Gulin,
+  ``{CatBoost}: unbiased boosting with categorical features,'' \emph{Advances
+  in Neural Information Processing Systems (NeurIPS)}, vol.~31, pp. 6638--6648,
+  2018.
+
+\bibitem{lundberg2017shap}
+S.~M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model
+  predictions,'' \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, vol.~30, pp. 4765--4774, 2017.
+
+\end{thebibliography}
 
 \end{document}
 """

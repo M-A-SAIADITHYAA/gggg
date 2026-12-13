@@ -376,11 +376,6 @@ def engineer_tribology_features(data: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[
     # Clean infinities
     df.replace([np.inf, -np.inf], np.nan, inplace=True)
 
-    # Ensure all numerical features are strictly float64 for scikit-learn PDP compatibility
-    for c in composition_features + operating_features + interaction_features:
-        if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce").astype(float)
-
     # 76-Feature Taxonomy groupings
     composition_features = [
         "pa6_pct", "pa66_pct", "matrix_pct", "pa6_fraction", "pa66_fraction", "pa6_dominant",
@@ -427,6 +422,11 @@ def engineer_tribology_features(data: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[
         "configuration": configuration_features,
         "full": full_features
     }
+
+    # Ensure all numerical features are strictly float64 for scikit-learn PDP compatibility
+    for c in composition_features + operating_features + interaction_features:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce").astype(float)
 
     return df, feature_groups
 
